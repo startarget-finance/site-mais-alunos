@@ -18,6 +18,8 @@ const LABELS = {
   segmento: "Segmento",
   alunos: "Alunos ativos",
   faturamento: "Faturamento mensal",
+  consultor: "Bônus consultor (100+ alunos)",
+  origem: "Origem",
 };
 
 function telefoneComDDI(v = "") {
@@ -83,7 +85,7 @@ export const handler = async (event) => {
   }
 
   const negociacao = {
-    nome: `Diagnóstico – ${d.nome || "Sem nome"}${d.instagram ? " (" + d.instagram + ")" : ""}`,
+    nome: `${d.origem === "Planejamento 2027" ? (d.consultor && /^Sim/.test(d.consultor) ? "Planejamento 2027 c/ consultor" : "Planejamento 2027") : "Diagnóstico"} – ${d.nome || "Sem nome"}${d.instagram ? " (" + d.instagram + ")" : ""}`,
     contato: {
       telefone,
       nome: d.nome || undefined,

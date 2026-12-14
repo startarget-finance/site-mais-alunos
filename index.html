@@ -94,10 +94,10 @@ fbq('track','PageView');
   <section class="step welcome on" data-k="welcome">
     <div class="wrap">
       <div>
-        <h1>Mais alunos na sua academia, todo mês</h1>
-        <p>Olá! Aqui é a Mais Alunos. Nosso trabalho é um só: fazer academias, studios e boxes atraírem e matricularem mais alunos, de forma previsível, sem depender só de indicação.</p>
-        <p>Responda este diagnóstico rápido e garanta uma sessão gratuita de 1 hora, em que mostramos onde o seu negócio está perdendo alunos e o plano para encher sua agenda de matrículas.</p>
-        <p class="important">Importante: nossa equipe vai chamar você no WhatsApp para agendar. Preencha só se tiver interesse real e disponibilidade nos próximos dias.</p>
+        <h1 id="w-h1">Mais alunos na sua academia, todo mês</h1>
+        <p id="w-p1">Olá! Aqui é a Mais Alunos. Nosso trabalho é um só: fazer academias, studios e boxes atraírem e matricularem mais alunos, de forma previsível, sem depender só de indicação.</p>
+        <p id="w-p2">Responda este diagnóstico rápido e garanta uma sessão gratuita de 1 hora, em que mostramos onde o seu negócio está perdendo alunos e o plano para encher sua agenda de matrículas.</p>
+        <p class="important" id="w-p3">Importante: nossa equipe vai chamar você no WhatsApp para agendar. Preencha só se tiver interesse real e disponibilidade nos próximos dias.</p>
         <div class="actions"><button class="btn" data-go="next">Começar →</button><span class="hint">leva cerca de 1 minuto</span></div>
       </div>
       <div class="art" aria-hidden="true">
@@ -121,7 +121,7 @@ fbq('track','PageView');
 
 <!-- Formulário oculto: o Netlify lê isto na publicação e passa a guardar os envios em Forms -->
 <form name="diagnostico" data-netlify="true" netlify-honeypot="bot-field" hidden>
-  <input name="bot-field"><input name="compromisso"><input name="nome"><input name="whatsapp"><input name="email"><input name="instagram"><input name="segmento"><input name="alunos"><input name="faturamento">
+  <input name="bot-field"><input name="compromisso"><input name="nome"><input name="whatsapp"><input name="email"><input name="instagram"><input name="segmento"><input name="alunos"><input name="faturamento"><input name="consultor"><input name="origem">
 </form>
 
 <div class="nav"><button id="prev" aria-label="Pergunta anterior">↑</button><button id="nextb" aria-label="Próxima pergunta">↓</button></div>
@@ -130,6 +130,13 @@ fbq('track','PageView');
 {
 // Para receber as respostas no seu WhatsApp, coloque o número com DDI+DDD (só dígitos), ex: "5511999999999".
 const WHATSAPP_DESTINO = "";
+
+// Modo "Planejamento 2027": abre com ?origem=planejamento-2027 (link da landing).
+// Pula a pergunta das 48h, pergunta do bônus (só 100+ alunos) e no fim libera o planejador.
+const PLAN = new URLSearchParams(location.search).get("origem") === "planejamento-2027";
+const ACESSO = "https://startarget-finance.github.io/maisalunos/planejamento-2027/acesso/";
+const MENOS100 = "Menos de 100";
+const COM_CONSULTOR = "Sim, quero preencher com um consultor";
 
 const Q = [
   {k:"compromisso",t:"radio",q:"Você leu a página anterior e está pronto(a) para participar de uma sessão de diagnóstico com o nosso time nas próximas 48 horas?",
@@ -145,7 +152,19 @@ const Q = [
   {k:"faturamento",t:"radio",cols:1,q:"Qual é o seu faturamento mensal atual?",
    o:["Menos de 15 mil","15 mil até 29 mil","30 mil até 49 mil","50 mil até 79 mil","80 mil até 99 mil","100 mil até 149 mil","150 mil até 249 mil","250 mil até 500 mil","Mais de 500 mil"]}
 ];
-const LABEL = {compromisso:"Compromisso",nome:"Nome",whatsapp:"WhatsApp",email:"E-mail",instagram:"Instagram",segmento:"Segmento",alunos:"Alunos ativos",faturamento:"Faturamento mensal"};
+if(PLAN){
+  Q.shift(); // sem a pergunta das 48h
+  Q.push({k:"consultor",t:"radio",cols:1,skip:()=>ans.alunos===MENOS100,
+    q:"Bônus pra quem tem 100+ alunos: quer preencher o seu planejamento 2027 junto com um dos nossos consultores?",
+    n:"É grátis. Ele chama você no WhatsApp e vocês fazem juntos, em cerca de 30 minutos. Se preferir, faz sozinho.",
+    o:[COM_CONSULTOR,"Prefiro fazer sozinho"]});
+  document.title = "Planejamento 2027 grátis – Mais Alunos";
+  document.getElementById("w-h1").textContent = "Dono de academia, planeje o seu 2027. Grátis.";
+  document.getElementById("w-p1").textContent = "Responda 7 perguntas rápidas e libere o Planejador Temporada 2027 da Mais Alunos: você coloca seus números e sai com a meta de alunos e faturamento de cada mês, trimestre por trimestre, e o PDF pronto.";
+  document.getElementById("w-p2").textContent = "Tem 100 alunos ou mais? Você ganha um bônus: pode preencher o planejamento junto com um dos nossos consultores.";
+  document.getElementById("w-p3").textContent = "Use seu WhatsApp pessoal: é por ele que nosso time fala com você.";
+}
+const LABEL = {compromisso:"Compromisso",nome:"Nome",whatsapp:"WhatsApp",email:"E-mail",instagram:"Instagram",segmento:"Segmento",alunos:"Alunos ativos",faturamento:"Faturamento mensal",consultor:"Bônus consultor"};
 const px = (...a) => { try { window.fbq && window.fbq(...a); } catch(e){} };
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const L = "ABCDEFGHIJ";
@@ -241,7 +260,9 @@ function submitStep(){
   if(e) return;
   ans[q.k] = v.trim ? v.trim() : v;
   if(q.jump && q.jump[ans[q.k]]) return go(q.jump[ans[q.k]]);
-  go(order[order.indexOf(cur)+1]);
+  let i = order.indexOf(cur)+1;
+  while(Q.find(q=>q.k===order[i])?.skip?.()) i++;
+  go(order[i]);
 }
 function pick(btn){
   const s = btn.closest(".step"), k = s.dataset.k;
@@ -252,6 +273,14 @@ function pick(btn){
 }
 function finish(){
   const keys = Q.map(q=>q.k).filter(k=>ans[k]);
+  if(PLAN){
+    const fim = steps.find(s=>s.dataset.k==="fim");
+    const comC = ans.consultor===COM_CONSULTOR;
+    fim.querySelector("h1").textContent = comC ? "Bônus garantido! Seu planejador está liberado." : "Pronto! Seu planejador 2027 está liberado.";
+    fim.querySelector("p").textContent = comC
+      ? "Um dos nossos consultores vai chamar você no WhatsApp para preencher o planejamento junto com você. Se quiser começar agora, o acesso já está aberto: tem um vídeo de 3 minutos mostrando o passo a passo."
+      : "Clique no botão para abrir o planejador. Na página tem um vídeo de 3 minutos mostrando o passo a passo, e no fim você baixa o seu planejamento em PDF.";
+  }
   document.getElementById("summary").innerHTML = keys.map(k=>`<div><dt>${esc(LABEL[k])}</dt><dd>${esc(ans[k])}</dd></div>`).join("");
   const texto = "Novo diagnóstico – Mais Alunos\n" + keys.map(k=>`${LABEL[k]}: ${ans[k]}`).join("\n");
   const send = document.getElementById("send"), msg = document.getElementById("sendmsg");
@@ -260,11 +289,13 @@ function finish(){
     send.innerHTML = `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Enviar no WhatsApp →</a>`;
     msg.textContent = "Toque no botão para confirmar o envio das suas respostas pelo WhatsApp.";
   } else { send.innerHTML = ""; msg.textContent = ""; }
+  if(PLAN){ send.innerHTML = `<a class="btn" href="${ACESSO}">Abrir meu planejamento 2027 →</a>`; msg.textContent = "Guarde este link: você pode voltar ao planejador quando quiser."; }
   if(!sent){
     sent = true;
-    px("track","Lead",{content_name:"Diagnóstico Mais Alunos",content_category:ans.segmento||"",segmento:ans.segmento||"",alunos:ans.alunos||"",faturamento:ans.faturamento||""},{eventID:"lead-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)});
+    px("track","Lead",{content_name:PLAN?"Planejamento 2027":"Diagnóstico Mais Alunos",content_category:ans.segmento||"",segmento:ans.segmento||"",alunos:ans.alunos||"",faturamento:ans.faturamento||""},{eventID:"lead-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)});
     const body = new URLSearchParams({"form-name":"diagnostico"});
     keys.forEach(k=>body.append(k, ans[k]));
+    body.append("origem", PLAN ? "Planejamento 2027" : "Diagnóstico");
     fetch("/", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:body.toString()}).catch(()=>{});
   }
 }
