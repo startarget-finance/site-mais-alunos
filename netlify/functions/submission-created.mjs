@@ -18,7 +18,7 @@ const LABELS = {
   segmento: "Segmento",
   alunos: "Alunos ativos",
   faturamento: "Faturamento mensal",
-  consultor: "Bônus consultor (100+ alunos)",
+  consultor: "Prêmio especialista (100+ alunos)",
   origem: "Origem",
 };
 
