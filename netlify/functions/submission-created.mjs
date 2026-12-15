@@ -5,7 +5,7 @@
 //   OUTREE_CHAVE        obrigatória  chave da API (otr_...), escopos crm:read e crm:write
 //   OUTREE_ESTAGIO_ID   opcional     estágio onde o lead entra (define o pipeline)
 //   OUTREE_PIPELINE_ID  opcional     pipeline (entra no 1º estágio) se não houver estágio
-//   Sem IDs, procura pelo nome: OUTREE_PIPELINE_NOME (padrão "SDR - MAIS ALUNOS") e OUTREE_ESTAGIO_NOME (padrão "Entrada")
+//   Sem IDs, procura pelo nome: OUTREE_PIPELINE_NOME (padrão "SDR - CHRIS") e OUTREE_ESTAGIO_NOME (padrão "Entrada")
 
 const API = "https://api.outree.tech/v1";
 
@@ -49,18 +49,21 @@ async function outree(path, chave, body, idem) {
 
 const norm = (s = "") => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
 
-// Acha pipeline e estágio pelo nome (padrão: "SDR - MAIS ALUNOS" → "Entrada").
+// Acha pipeline e estágio pelo nome (padrão: "SDR - CHRIS" → "Entrada"; se não houver Entrada, 1º estágio).
 async function acharDestino(chave) {
-  const pipeNome = norm(process.env.OUTREE_PIPELINE_NOME || "SDR - MAIS ALUNOS");
+  const pipeNome = norm(process.env.OUTREE_PIPELINE_NOME || "SDR - CHRIS");
   const estNome = norm(process.env.OUTREE_ESTAGIO_NOME || "Entrada");
   const res = await fetch(API + "/pipelines?limite=200", { headers: { Authorization: `Bearer ${chave}` } });
   if (!res.ok) throw new Error(`OuTree /pipelines respondeu ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const json = await res.json();
   const lista = Array.isArray(json) ? json : json.dados || json.pipelines || [];
-  const pipe = lista.find((p) => norm(p.nome) === pipeNome);
+  let pipe = lista.find((p) => norm(p.nome) === pipeNome);
   if (!pipe) {
-    console.error("Pipeline não encontrado:", pipeNome, "| existentes:", lista.map((p) => p.nome).join(", "));
-    return {};
+    // Reserva: nunca perder o lead se o pipeline for renomeado.
+    pipe = lista.find((p) => norm(p.nome).startsWith("sdr")) || lista[0];
+    console.error("ATENÇÃO: pipeline", JSON.stringify(pipeNome), "não existe. Lead foi para", JSON.stringify(pipe && pipe.nome),
+      "| existentes:", lista.map((p) => p.nome).join(", "));
+    if (!pipe) return {};
   }
   const est = (pipe.estagios || []).find((e) => norm(e.nome) === estNome);
   return est ? { estagio_id: est.id } : { pipeline_id: pipe.id };

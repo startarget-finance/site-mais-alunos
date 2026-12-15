@@ -313,7 +313,9 @@ function finish(){
     send.innerHTML = `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Enviar no WhatsApp →</a>`;
     msg.textContent = "Toque no botão para confirmar o envio das suas respostas pelo WhatsApp.";
   } else { send.innerHTML = ""; msg.textContent = ""; }
-  if(PLAN){ send.innerHTML = `<a class="btn" href="${ACESSO}">Abrir meu planejamento 2027 →</a>`; msg.textContent = "Guarde este link: você pode voltar ao planejador quando quiser."; }
+  if(PLAN){ send.innerHTML = `<a class="btn" href="${ACESSO}">Abrir meu planejamento 2027 →</a>`; msg.textContent = "Guarde este link: você pode voltar ao planejador quando quiser."; 
+    // no celular o botão ficava escondido embaixo do resumo: sobe ele para logo após o texto
+    const sum = document.getElementById("summary"); sum.before(send); sum.before(msg); }
   if(!sent){
     sent = true;
     px("track","Lead",{content_name:PLAN?"Planejamento 2027":"Diagnóstico Mais Alunos",content_category:ans.segmento||"",segmento:ans.segmento||"",alunos:ans.alunos||"",faturamento:ans.faturamento||""},{eventID:"lead-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)});
